@@ -96,13 +96,9 @@ function syncPills() {
   });
 }
 
-function updateMoreSummary() {
+function updateHolidaySummary() {
   const hasHoliday = $("start-holiday").checked || $("end-holiday").checked;
-  const hasNote = !!$("note").value.trim();
-  const tags = [];
-  if (hasHoliday) tags.push("holiday");
-  if (hasNote) tags.push("note");
-  $("more-options-summary").textContent = tags.length ? `Holiday & note (${tags.join(", ")})` : "Holiday & note";
+  $("holiday-options-summary").textContent = hasHoliday ? "Public holiday (selected)" : "Public holiday";
 }
 
 function totalsFor(list) {
@@ -318,10 +314,10 @@ function openEditor(key, range = false) {
   $("start-holiday").checked = !!entry?.start_holiday;
   $("end-holiday").checked = !!entry?.end_holiday;
   $("note").value = entry?.note ?? "";
-  $("more-options").open = !!(entry?.start_holiday || entry?.end_holiday || entry?.note);
+  $("holiday-options").open = false;
   $("edit-error").textContent = "";
   syncPills();
-  updateMoreSummary();
+  updateHolidaySummary();
   $("editor").showModal();
   previewPay();
 }
@@ -345,14 +341,17 @@ function previewPay() {
   preview.hidden = true;
   $("start-holiday-label").hidden = true;
   $("end-holiday-label").hidden = true;
+  $("holiday-empty-hint").hidden = false;
   const anyTime = ["start-hour", "start-minute", "end-hour", "end-minute"].some((id) => $(id).value);
   if (!anyTime || !$("start").value || !$("end").value) return;
   preview.hidden = false;
   try {
     const dates = datesBetween($("start").value, $("end").value);
     const timing = getTiming();
-    $("start-holiday-label").hidden = dates.length !== 1;
-    $("end-holiday-label").hidden = dates.length !== 1 || shiftTimes(timing).end <= 1440;
+    const isSingle = dates.length === 1;
+    $("start-holiday-label").hidden = !isSingle;
+    $("end-holiday-label").hidden = !isSingle || shiftTimes(timing).end <= 1440;
+    $("holiday-empty-hint").hidden = isSingle;
     const updates = dates.map((date) => ({ date, ...timing }));
     const proposed = new Map(entries);
     for (const entry of updates) proposed.set(entry.date, entry);
@@ -420,15 +419,14 @@ document.querySelectorAll("#site-pills .pill").forEach((btn) => {
 
 for (const id of ["start", "end", "start-hour", "start-minute", "end-hour", "end-minute", "start-holiday", "end-holiday"]) {
   $(id).addEventListener("input", () => {
-    updateMoreSummary();
+    updateHolidaySummary();
     previewPay();
   });
   $(id).addEventListener("change", () => {
-    updateMoreSummary();
+    updateHolidaySummary();
     previewPay();
   });
 }
-$("note").addEventListener("input", updateMoreSummary);
 
 $("login-form").addEventListener("submit", handle(async () => {
   const controls = [...$("login-form").elements];
