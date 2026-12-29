@@ -121,14 +121,10 @@ function appendWeekTotal(startDate) {
   amount.textContent = !ready
     ? "Loading"
     : total.minutes
-      ? `${shiftLabel(total.shifts)} · ${hours(total.minutes)} · ${money(total.cents)}`
-      : total.shifts
-        ? shiftLabel(total.shifts)
-        : "No timed shifts";
+      ? money(total.cents)
+      : "No timed shifts";
   const detail = document.createElement("small");
   detail.textContent = [
-    total.cents ? `Post-tax ${money(total.postTaxCents)}` : "",
-    total.cents ? `Super ${money(total.superCents)}` : "",
     total.untimed ? `${total.untimed} without times` : "",
     total.unpriced ? `${hours(total.unpriced)} unpriced` : "",
     warningCount ? `${warningCount} to review` : "",
