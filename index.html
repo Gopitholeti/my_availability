@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#214e40">
   <title>My availability</title>
-  <link rel="stylesheet" href="./style.css?v=20261229-1">
+  <link rel="stylesheet" href="./style.css?v=20261229-3">
 </head>
 <body>
   <main>
@@ -45,34 +45,73 @@
     </section>
     <dialog id="editor">
       <form id="edit-form">
-        <h2>Edit availability</h2>
-        <label>From <input id="start" type="date" required></label>
-        <label>To <input id="end" type="date" required></label>
-        <label>Shift
-          <select id="shift" required><option value="">Select shift</option><option value="AM">AM</option><option value="PM">PM</option></select>
-        </label>
-        <label>Site
-          <select id="site" required><option value="">Select site</option><option value="NRDC">NRDC</option><option value="WSDC">WSDC</option><option value="HBDC">HBDC</option><option value="Other">Other</option></select>
-        </label>
+        <h2 id="editor-title">Edit availability</h2>
+
+        <div id="date-range-fields" class="date-range-fields">
+          <label>From <input id="start" type="date" required></label>
+          <label>To <input id="end" type="date" required></label>
+        </div>
+
+        <fieldset class="pill-group">
+          <legend>Shift</legend>
+          <div class="pills" id="shift-pills">
+            <button type="button" class="pill" data-shift="AM">☀️ AM</button>
+            <button type="button" class="pill" data-shift="PM">🌙 PM</button>
+          </div>
+          <select id="shift" hidden required>
+            <option value="">Select shift</option>
+            <option value="AM">AM</option>
+            <option value="PM">PM</option>
+          </select>
+        </fieldset>
+
+        <fieldset class="pill-group">
+          <legend>Site</legend>
+          <div class="pills pills-4" id="site-pills">
+            <button type="button" class="pill" data-site="NRDC">NRDC</button>
+            <button type="button" class="pill" data-site="WSDC">WSDC</button>
+            <button type="button" class="pill" data-site="HBDC">HBDC</button>
+            <button type="button" class="pill" data-site="Other">Other</button>
+          </div>
+          <select id="site" hidden required>
+            <option value="">Select site</option>
+            <option value="NRDC">NRDC</option>
+            <option value="WSDC">WSDC</option>
+            <option value="HBDC">HBDC</option>
+            <option value="Other">Other</option>
+          </select>
+        </fieldset>
+
         <div class="shift-times">
-          <label>Start time
+          <label>Start
             <span class="time-selects"><select id="start-hour" aria-label="Start hour"><option value="">HH</option></select>:<select id="start-minute" aria-label="Start minute"><option value="">MM</option></select></span>
           </label>
-          <label>End time
+          <label>End
             <span class="time-selects"><select id="end-hour" aria-label="End hour"><option value="">HH</option></select>:<select id="end-minute" aria-label="End minute"><option value="">MM</option></select></span>
           </label>
         </div>
-        <p class="hint">Times are optional. An earlier end time means the shift ends the next day. All time is paid.</p>
-        <label id="start-holiday-label" class="checkbox" hidden><input id="start-holiday" type="checkbox"> Public holiday on the start date</label>
-        <label id="end-holiday-label" class="checkbox" hidden><input id="end-holiday" type="checkbox"> Public holiday on the next date</label>
+
         <div id="pay-preview" class="pay-summary" aria-live="polite" hidden></div>
-        <label>Note (optional)<textarea id="note" maxlength="500" rows="3"></textarea></label>
-        <p class="hint">Saving replaces the shift, site, times and note on every selected date (up to 366 days). To avoid replacing existing times, edit a single date. Clear to free removes all saved details for the selected dates.</p>
+
+        <details id="more-options" class="more-options">
+          <summary id="more-options-summary">Holiday &amp; note</summary>
+          <div class="more-options-body">
+            <label id="start-holiday-label" class="checkbox" hidden><input id="start-holiday" type="checkbox"> Public holiday on the start date</label>
+            <label id="end-holiday-label" class="checkbox" hidden><input id="end-holiday" type="checkbox"> Public holiday on the next date</label>
+            <label>Note (optional)<textarea id="note" maxlength="500" rows="2"></textarea></label>
+            <p id="range-hint" class="hint" hidden>Saving replaces the shift, site, times and note on every selected date (up to 366 days). Clear to free removes all saved details.</p>
+          </div>
+        </details>
+
         <p id="edit-error" role="alert"></p>
-        <div class="actions"><button type="button" id="cancel">Cancel</button><button type="button" id="clear">Clear to free</button><button type="submit">Save</button></div>
+        <div class="actions dialog-actions">
+          <button type="button" id="cancel">Cancel</button>
+          <button type="button" id="clear">Clear</button>
+          <button type="submit">Save</button>
+        </div>
       </form>
     </dialog>
   </main>
-  <script type="module" src="./app.js?v=20261229-2"></script>
+  <script type="module" src="./app.js?v=20261229-3"></script>
 </body>
 </html>
