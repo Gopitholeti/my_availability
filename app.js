@@ -11,6 +11,13 @@ let saving = false;
 let ready = false;
 let warningsForWeek = new Map();
 
+const POST_TAX_RATE = 0.6;
+const SUPER_RATE = 0.12; // 2026–27 AU Super Guarantee
+
+function shiftLabel(count) {
+  return `${count} ${count === 1 ? "shift" : "shifts"}`;
+}
+
 function dateKey(date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
@@ -71,12 +78,13 @@ function readTime(prefix) {
 }
 
 function totalsFor(list) {
-  let minutes = 0, cents = 0, unpriced = 0, untimed = 0;
+  let shifts = 0, minutes = 0, cents = 0, unpriced = 0, untimed = 0;
   for (const entry of list) {
     if (!entry.shift) {
       if (entry.status === "busy") untimed++;
       continue;
     }
+    shifts++;
     if (!entry.start_time && !entry.end_time) {
       untimed++;
       continue;
@@ -86,7 +94,9 @@ function totalsFor(list) {
     cents += pay.cents;
     unpriced += pay.unpriced;
   }
-  return { minutes, cents, unpriced, untimed };
+  const postTaxCents = Math.round(cents * POST_TAX_RATE);
+  const superCents = Math.round(cents * SUPER_RATE);
+  return { shifts, minutes, cents, postTaxCents, superCents, unpriced, untimed };
 }
 
 function weekStart(value) {
@@ -108,9 +118,17 @@ function appendWeekTotal(startDate) {
   cell.className = "week-total";
   cell.setAttribute("aria-label", `Week ending ${sunday.toLocaleDateString(undefined, { dateStyle: "medium" })}`);
   const amount = document.createElement("strong");
-  amount.textContent = !ready ? "Loading" : total.minutes ? `${hours(total.minutes)} · ${money(total.cents)}` : "No timed shifts";
+  amount.textContent = !ready
+    ? "Loading"
+    : total.minutes
+      ? `${shiftLabel(total.shifts)} · ${hours(total.minutes)} · ${money(total.cents)}`
+      : total.shifts
+        ? shiftLabel(total.shifts)
+        : "No timed shifts";
   const detail = document.createElement("small");
   detail.textContent = [
+    total.cents ? `Post-tax ${money(total.postTaxCents)}` : "",
+    total.cents ? `Super ${money(total.superCents)}` : "",
     total.untimed ? `${total.untimed} without times` : "",
     total.unpriced ? `${hours(total.unpriced)} unpriced` : "",
     warningCount ? `${warningCount} to review` : "",
@@ -195,7 +213,28 @@ function render() {
   $("export").disabled = !ready;
   const monthPrefix = `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, "0")}-`;
   const monthTotal = totalsFor([...entries.values()].filter((entry) => entry.date.startsWith(monthPrefix)));
-  $("pay-summary").textContent = !ready ? "" : `${hours(monthTotal.minutes)} · ${money(monthTotal.cents)}${monthTotal.untimed ? ` · ${monthTotal.untimed} without times` : ""}${monthTotal.unpriced ? ` · ${hours(monthTotal.unpriced)} unpriced` : ""}`;
+  const paySummary = $("pay-summary");
+  paySummary.replaceChildren();
+  if (ready) {
+    const primary = document.createElement("div");
+    primary.textContent = monthTotal.minutes
+      ? `${shiftLabel(monthTotal.shifts)} · ${hours(monthTotal.minutes)} · ${money(monthTotal.cents)}`
+      : monthTotal.shifts
+        ? shiftLabel(monthTotal.shifts)
+        : "No shifts";
+    paySummary.append(primary);
+    const extrasText = [
+      monthTotal.cents ? `Post-tax ${money(monthTotal.postTaxCents)}` : "",
+      monthTotal.cents ? `Super ${money(monthTotal.superCents)}` : "",
+      monthTotal.untimed ? `${monthTotal.untimed} without times` : "",
+      monthTotal.unpriced ? `${hours(monthTotal.unpriced)} unpriced` : "",
+    ].filter(Boolean).join(" · ");
+    if (extrasText) {
+      const secondary = document.createElement("div");
+      secondary.textContent = extrasText;
+      paySummary.append(secondary);
+    }
+  }
 }
 
 async function load() {
@@ -292,6 +331,11 @@ function previewPay() {
     const summary = document.createElement("strong");
     summary.textContent = `${dates.length > 1 ? "First date: " : ""}${hours(pay.minutes)} paid · ${money(pay.cents)} ${pay.unpriced || warning ? "provisional gross subtotal" : "estimated gross pay"}`;
     preview.append(summary);
+    if (pay.cents) {
+      const extras = document.createElement("div");
+      extras.textContent = `Post-tax ${money(Math.round(pay.cents * POST_TAX_RATE))} · Super ${money(Math.round(pay.cents * SUPER_RATE))}`;
+      preview.append(extras);
+    }
     const breakdown = document.createElement("ul");
     for (const line of pay.lines) {
       const item = document.createElement("li");
