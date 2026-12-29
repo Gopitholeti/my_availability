@@ -93,15 +93,17 @@
 
         <div id="pay-preview" class="pay-summary" aria-live="polite" hidden></div>
 
-        <details id="more-options" class="more-options">
-          <summary id="more-options-summary">Holiday &amp; note</summary>
+        <details id="holiday-options" class="more-options">
+          <summary id="holiday-options-summary">Public holiday</summary>
           <div class="more-options-body">
             <label id="start-holiday-label" class="checkbox" hidden><input id="start-holiday" type="checkbox"> Public holiday on the start date</label>
             <label id="end-holiday-label" class="checkbox" hidden><input id="end-holiday" type="checkbox"> Public holiday on the next date</label>
-            <label>Note (optional)<textarea id="note" maxlength="500" rows="2"></textarea></label>
-            <p id="range-hint" class="hint" hidden>Saving replaces the shift, site, times and note on every selected date (up to 366 days). Clear to free removes all saved details.</p>
+            <p id="holiday-empty-hint" class="hint" hidden>Add shift times on a single date to mark a public holiday.</p>
           </div>
         </details>
+
+        <label>Note (optional)<textarea id="note" maxlength="500" rows="2"></textarea></label>
+        <p id="range-hint" class="hint" hidden>Saving replaces the shift, site, times and note on every selected date (up to 366 days). Clear to free removes all saved details.</p>
 
         <p id="edit-error" role="alert"></p>
         <div class="actions dialog-actions">
@@ -112,6 +114,6 @@
       </form>
     </dialog>
   </main>
-  <script type="module" src="./app.js?v=20261229-3"></script>
+  <script type="module" src="./app.js?v=20261229-4"></script>
 </body>
 </html>
