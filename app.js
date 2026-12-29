@@ -13,6 +13,10 @@ let warningsForWeek = new Map();
 
 const POST_TAX_RATE = 0.6;
 const SUPER_RATE = 0.12; // 2026–27 AU Super Guarantee
+const DEFAULT_SHIFT_TIMES = {
+  AM: ["06:00", "18:00"],
+  PM: ["18:00", "06:00"],
+};
 
 function shiftLabel(count) {
   return `${count} ${count === 1 ? "shift" : "shifts"}`;
@@ -75,6 +79,30 @@ function readTime(prefix) {
   if (!hour && !minute) return null;
   if (!hour || !minute) throw new Error("Choose both the hour and minute, or leave both times blank.");
   return `${hour}:${minute}`;
+}
+
+function syncPills() {
+  const shiftValue = $("shift").value;
+  const siteValue = $("site").value;
+  document.querySelectorAll("#shift-pills .pill").forEach((btn) => {
+    const active = btn.dataset.shift === shiftValue;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-pressed", String(active));
+  });
+  document.querySelectorAll("#site-pills .pill").forEach((btn) => {
+    const active = btn.dataset.site === siteValue;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-pressed", String(active));
+  });
+}
+
+function updateMoreSummary() {
+  const hasHoliday = $("start-holiday").checked || $("end-holiday").checked;
+  const hasNote = !!$("note").value.trim();
+  const tags = [];
+  if (hasHoliday) tags.push("holiday");
+  if (hasNote) tags.push("note");
+  $("more-options-summary").textContent = tags.length ? `Holiday & note (${tags.join(", ")})` : "Holiday & note";
 }
 
 function totalsFor(list) {
@@ -276,6 +304,11 @@ async function setSession(session) {
 
 function openEditor(key, range = false) {
   const entry = range ? null : entries.get(key);
+  $("date-range-fields").hidden = !range;
+  $("range-hint").hidden = !range;
+  $("editor-title").textContent = range
+    ? "Mark a date range"
+    : parseDate(key).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
   $("start").value = key;
   $("end").value = key;
   $("shift").value = entry?.shift ?? "";
@@ -285,7 +318,10 @@ function openEditor(key, range = false) {
   $("start-holiday").checked = !!entry?.start_holiday;
   $("end-holiday").checked = !!entry?.end_holiday;
   $("note").value = entry?.note ?? "";
+  $("more-options").open = !!(entry?.start_holiday || entry?.end_holiday || entry?.note);
   $("edit-error").textContent = "";
+  syncPills();
+  updateMoreSummary();
   $("editor").showModal();
   previewPay();
 }
@@ -325,34 +361,74 @@ function previewPay() {
     const pay = estimate({ ...updates[0], ...timing });
     const warning = warnings.get(dates[0]);
     const summary = document.createElement("strong");
-    summary.textContent = `${dates.length > 1 ? "First date: " : ""}${hours(pay.minutes)} paid · ${money(pay.cents)} ${pay.unpriced || warning ? "provisional gross subtotal" : "estimated gross pay"}`;
+    summary.textContent = `${dates.length > 1 ? "First day: " : ""}${hours(pay.minutes)} · ${money(pay.cents)}${pay.unpriced || warning ? " (provisional)" : ""}`;
     preview.append(summary);
     if (pay.cents) {
       const extras = document.createElement("div");
+      extras.className = "preview-extras";
       extras.textContent = `Post-tax ${money(Math.round(pay.cents * POST_TAX_RATE))} · Super ${money(Math.round(pay.cents * SUPER_RATE))}`;
       preview.append(extras);
     }
-    const breakdown = document.createElement("ul");
-    for (const line of pay.lines) {
-      const item = document.createElement("li");
-      item.textContent = `${line.label}: ${hours(line.minutes)}${line.rate === null ? "" : ` × $${(line.rate / 10000).toFixed(4)}/h`}`;
-      breakdown.append(item);
+    if (warning) {
+      const warn = document.createElement("div");
+      warn.className = "preview-warning";
+      warn.textContent = `⚠️ ${warning}`;
+      preview.append(warn);
     }
-    preview.append(breakdown);
-    if (warning || dates.length > 1) {
-      const detail = document.createElement("div");
-      detail.textContent = [warning, dates.length > 1 ? "Rates are calculated separately for each date. Enter holiday shifts individually." : ""].filter(Boolean).join(" ");
-      preview.append(detail);
+    if (pay.lines?.length) {
+      const details = document.createElement("details");
+      details.className = "preview-breakdown";
+      const label = document.createElement("summary");
+      label.textContent = "Rate breakdown";
+      const breakdown = document.createElement("ul");
+      for (const line of pay.lines) {
+        const item = document.createElement("li");
+        item.textContent = `${line.label}: ${hours(line.minutes)}${line.rate === null ? "" : ` × $${(line.rate / 10000).toFixed(4)}/h`}`;
+        breakdown.append(item);
+      }
+      details.append(label, breakdown);
+      preview.append(details);
     }
   } catch (error) {
     preview.textContent = error.message;
   }
 }
 
+document.querySelectorAll("#shift-pills .pill").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const selected = btn.dataset.shift;
+    $("shift").value = selected;
+    const anyTime = ["start-hour", "start-minute", "end-hour", "end-minute"].some((id) => $(id).value);
+    if (!anyTime && DEFAULT_SHIFT_TIMES[selected]) {
+      const [startDefault, endDefault] = DEFAULT_SHIFT_TIMES[selected];
+      setTime("start", startDefault);
+      setTime("end", endDefault);
+    }
+    syncPills();
+    $("edit-error").textContent = "";
+    previewPay();
+  });
+});
+
+document.querySelectorAll("#site-pills .pill").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    $("site").value = btn.dataset.site;
+    syncPills();
+    $("edit-error").textContent = "";
+  });
+});
+
 for (const id of ["start", "end", "start-hour", "start-minute", "end-hour", "end-minute", "start-holiday", "end-holiday"]) {
-  $(id).addEventListener("input", previewPay);
-  $(id).addEventListener("change", previewPay);
+  $(id).addEventListener("input", () => {
+    updateMoreSummary();
+    previewPay();
+  });
+  $(id).addEventListener("change", () => {
+    updateMoreSummary();
+    previewPay();
+  });
 }
+$("note").addEventListener("input", updateMoreSummary);
 
 $("login-form").addEventListener("submit", handle(async () => {
   const controls = [...$("login-form").elements];
